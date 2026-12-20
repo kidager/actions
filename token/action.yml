@@ -1,9 +1,13 @@
 name: kidager-bot token
-description: Exchanges the run's OIDC token for a kidager-bot installation token of the current repository
+description: Exchanges the run's OIDC token for a kidager-bot installation token of the current repository (or an allowed other one)
 
 inputs:
   permissions:
     description: 'JSON object of permissions, e.g. {"contents": "write"}. Defaults to issues and pull_requests write'
+    required: false
+    default: ''
+  repository:
+    description: 'Another repository (owner/name) to get the token for instead, e.g. a Homebrew tap. Only for the pairs kidager-bot allows, from tag runs, with contents only'
     required: false
     default: ''
   url:
@@ -27,6 +31,7 @@ runs:
       shell: bash
       env:
         PERMISSIONS: ${{ inputs.permissions }}
+        REPOSITORY: ${{ inputs.repository }}
         URL: ${{ inputs.url }}
         AUDIENCE: ${{ inputs.audience }}
       run: |
@@ -39,11 +44,10 @@ runs:
           "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=${AUDIENCE}" | jq -r .value)
         echo "::add-mask::${oidc}"
         # The OIDC token goes in the body: the endpoint's request log keeps the headers
-        if [ -n "${PERMISSIONS}" ]; then
-          body=$(jq -cn --arg token "${oidc}" --argjson permissions "${PERMISSIONS}" '{token: $token, permissions: $permissions}')
-        else
-          body=$(jq -cn --arg token "${oidc}" '{token: $token}')
-        fi
+        body=$(jq -cn --arg token "${oidc}" --arg permissions "${PERMISSIONS}" --arg repository "${REPOSITORY}" \
+          '{token: $token}
+            + (if $permissions != "" then {permissions: ($permissions | fromjson)} else {} end)
+            + (if $repository != "" then {repository: $repository} else {} end)')
         response=$(curl -sS -X POST -H "Content-Type: application/json" \
           --data @- -w '\n%{http_code}' "${URL}" <<<"${body}")
         status=${response##*$'\n'}

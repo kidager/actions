@@ -21,6 +21,8 @@ steps:
 
 Other permissions: `with: { permissions: '{"contents": "write"}' }`.
 
+Another repository, e.g. a Homebrew tap updated by a release: `with: { repository: kidager/homebrew-tap, permissions: '{"contents": "write"}' }`. kidager-bot only grants it for the pairs in its `TOKEN_CROSS_REPO`, to tag runs, with `contents` only.
+
 ## License
 
 [UNLICENSE](https://unlicense.org/)
